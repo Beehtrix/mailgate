@@ -9,9 +9,11 @@ permissions:
 
 jobs:
   assign:
-    if: |
+    if: >-
+      github.event.issue.state == 'open' &&
       !github.event.issue.pull_request &&
-      !github.event.comment.user.login.includes('[bot]')
+      github.event.comment.user.type != 'Bot' &&
+      !endsWith(github.event.comment.user.login, '[bot]')
     runs-on: ubuntu-latest
     steps:
       - name: Auto Assign on Request
@@ -19,26 +21,19 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const comment = context.payload.comment.body.toLowerCase().trim();
+            const comment = (context.payload.comment.body || '').toLowerCase().trim();
             const sender = context.payload.comment.user.login;
             const issueNumber = context.payload.issue.number;
-            const assignees = context.payload.issue.assignees.map(a => a.login);
+            const assignees = (context.payload.issue.assignees || []).map((a) => a.login);
 
-            const assignKeywords = [
-              '/assign',
-              'take',
-              'assign',
-              'i would like to work on this',
-              "i'd like to work on this",
-              'can i work on this',
-              'can i take this',
-              'please assign',
-              'i want to work on this',
-              'claim'
-            ];
+            if (sender === context.repo.owner) {
+              return;
+            }
 
-            const isAssign = assignKeywords.some(kw => comment.includes(kw));
-            const isUnassign = comment.includes('/unassign') || comment.includes('unassign me');
+            const isUnassign =
+              comment.includes('/unassign') ||
+              comment.includes('unassign me') ||
+              comment.includes('please unassign');
 
             if (isUnassign) {
               if (assignees.includes(sender)) {
@@ -46,41 +41,60 @@ jobs:
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: issueNumber,
-                  assignees: [sender]
+                  assignees: [sender],
                 });
                 await github.rest.issues.createComment({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: issueNumber,
-                  body: `@${sender} has been unassigned from this issue.`
+                  body: `@${sender} has been unassigned from this issue.`,
                 });
               }
               return;
             }
 
-            if (isAssign) {
-              if (assignees.length > 0) {
-                if (assignees.includes(sender)) return;
-                await github.rest.issues.createComment({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: issueNumber,
-                  body: `Hi @${sender}, this issue is already assigned to @${assignees.join(', @')}. Please feel free to check other open good first issues: https://github.com/${context.repo.owner}/${context.repo.repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`
-                });
-                return;
-              }
+            const assignKeywords = [
+              '/assign',
+              'assign me',
+              'please assign',
+              'assign this',
+              'i would like to work on this',
+              "i'd like to work on this",
+              'i would like to take',
+              "i'd like to take",
+              'can i work on this',
+              'can i take this',
+              'i want to work on this',
+              'take this issue',
+              'claim this',
+              'i will take this',
+              "i'll take this",
+            ];
 
-              await github.rest.issues.addAssignees({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issueNumber,
-                assignees: [sender]
-              });
+            const isAssign = assignKeywords.some((kw) => comment.includes(kw));
+            if (!isAssign) return;
 
+            if (assignees.length > 0) {
+              if (assignees.includes(sender)) return;
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: issueNumber,
-                body: `Welcome @${sender}! This issue is now assigned to you.\n\n### Quickstart:\n1. Fork the repo and create a new branch: \`git checkout -b feat/your-feature\`\n2. Follow the acceptance criteria in the issue description.\n3. Submit a Pull Request referencing this issue (e.g. \`Closes #${issueNumber}\`).\n\nIf you have any questions, feel free to ask right here in the comments. Happy hacking!`
+                body: `Hi @${sender}, this issue is already assigned to @${assignees.join(', @')}. Please feel free to check other open good first issues: https://github.com/${context.repo.owner}/${context.repo.repo}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`,
               });
+              return;
             }
+
+            await github.rest.issues.addAssignees({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              assignees: [sender],
+            });
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: `Welcome @${sender}! This issue is now assigned to you.\n\n### Quickstart:\n1. Fork the repo and create a new branch: \`git checkout -b feat/your-feature\`\n2. Follow the acceptance criteria in the issue description.\n3. Submit a Pull Request referencing this issue (e.g. \`Closes #${issueNumber}\`).\n\nIf you have any questions, feel free to ask right here in the comments. Happy hacking!`,
+            });
