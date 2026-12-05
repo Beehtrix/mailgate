@@ -37,6 +37,10 @@
       "types": "./puppeteer.d.ts",
       "import": "./puppeteer.mjs"
     },
+    "./matchers": {
+      "types": "./matchers.d.ts",
+      "import": "./matchers.mjs"
+    },
     "./mcp": {
       "import": "./mcp.mjs"
     }
@@ -50,6 +54,8 @@
     "cypress.d.ts",
     "puppeteer.mjs",
     "puppeteer.d.ts",
+    "matchers.mjs",
+    "matchers.d.ts",
     "cli.mjs",
     "mcp.mjs",
     "README.md",
