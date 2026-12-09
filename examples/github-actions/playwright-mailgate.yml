@@ -1,8 +1,9 @@
 # Copy this file to .github/workflows/playwright-mailgate.yml in your own project.
 #
 # It runs Playwright end-to-end tests that read signup OTP codes from a
-# self-hosted MailGate instance. Store MAILGATE_URL and MAILGATE_API_KEY as
-# repository secrets first; see README.md in this directory.
+# self-hosted MailGate instance. Store MAILGATE_URL as a repository secret;
+# MAILGATE_API_KEY is optional and only for tests that call the REST API
+# directly. See README.md in this directory.
 name: Playwright E2E with MailGate
 
 on:
@@ -38,8 +39,8 @@ jobs:
 
       - name: Run Playwright tests
         env:
-          # Repository secrets, never printed. MailGate inbox tokens are
-          # short-lived; regenerate MAILGATE_API_KEY when it expires.
+          # Repository secrets, never printed. The Playwright fixture opens
+          # the inbox itself; MAILGATE_API_KEY is for direct REST calls only.
           MAILGATE_URL: ${{ secrets.MAILGATE_URL }}
           MAILGATE_API_KEY: ${{ secrets.MAILGATE_API_KEY }}
         run: npx playwright test

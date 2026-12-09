@@ -14,9 +14,10 @@ The workflow itself is
 - A deployed MailGate instance, for example `https://mailgate.example.com`.
 - Playwright tests in the repository that read MailGate configuration from the
   environment.
-- `MAILGATE_API_KEY` only when the test inbox is password-protected. Open
-  inboxes need only `MAILGATE_URL`. The key is the `X-Inbox-Token` returned by
-  `POST /api/inbox/open`; see
+- `MAILGATE_API_KEY` only for tests that call the REST API directly against a
+  password-protected inbox. The Playwright fixture below opens the inbox and
+  caches its `X-Inbox-Token`, so it needs only `MAILGATE_URL`. The key is the
+  token returned by `POST /api/inbox/open`; see
   [`examples/shell/README.md`](../shell/README.md#obtaining-a-token).
 
 ## 1. Add repository secrets
@@ -54,8 +55,8 @@ Then adjust the parts that depend on your project:
 
 ## 3. Read the secrets in the tests
 
-The step passes both secrets as environment variables. Read them in the
-Playwright test or fixture, not in the workflow:
+The step passes both secrets as environment variables. The Playwright fixture
+opens the inbox itself and caches its `X-Inbox-Token`, so it needs only the URL:
 
 ```ts
 import { test as base, expect } from '@playwright/test';
@@ -67,8 +68,17 @@ const test = createMailGateTest(base, {
 });
 ```
 
-The MailGate SDK uses the URL and token from the SDK configuration. If your
-tests use the REST API directly, send the token in the `X-Inbox-Token` header.
+If your tests call the REST API directly, send the inbox token from
+`MAILGATE_API_KEY` in the `X-Inbox-Token` header:
+
+```ts
+const res = await fetch(`${process.env.MAILGATE_URL}/api/inbox/latest-otp`, {
+  headers: { 'X-Inbox-Token': process.env.MAILGATE_API_KEY! },
+});
+```
+
+For admin operations such as `clearBeforeEach`, pass
+`adminToken: process.env.MAILGATE_ADMIN_TOKEN` and add that secret instead.
 See the [SDK README](../../sdk/README.md) and the
 [Playwright and CI section](../../README.md#playwright--ci-usage-mailgate-sdk)
 for the full fixture API.
