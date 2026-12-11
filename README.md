@@ -197,6 +197,8 @@ OTP=$(MAILGATE_URL=https://mailgate.example.com npx -y mailgate-sdk otp e2e-auth
 | `GET/DELETE` | `/api/admin/messages` | Inspect latest stored messages or clear by `?email=` |
 | `POST` | `/api/admin/simulate` | Send a simulated RFC822 email through the ingest and OTP pipeline |
 
+The same endpoints are described in OpenAPI 3.1 in [`docs/openapi.yaml`](./docs/openapi.yaml): request and response schemas, the `X-Admin-Token` / `mg_admin` / `X-Inbox-Token` auth headers, and the stable error codes. Point any OpenAPI generator at that file to build a typed client.
+
 ---
 
 ## Configuration (`wrangler.toml`)
