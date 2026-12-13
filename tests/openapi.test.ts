@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const spec = readFileSync(new URL('../docs/openapi.yaml', import.meta.url), 'utf8');
+const spec = readFileSync(new URL('../docs/openapi.yaml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 function documentedRoutes(): Set<string> {
   const routes = new Set<string>();
